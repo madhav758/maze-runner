@@ -134,7 +134,7 @@ function play(tier: Tier, level: number): void {
   drawKeys();
   $('field').focus({ preventScroll: true });
   const firstEver = save.tiers.easy.level + save.tiers.medium.level + save.tiers.hard.level === 3;
-  const controls = matchMedia('(pointer: coarse)').matches ? 'Swipe to fly.' : 'Use the arrow keys to fly.';
+  const controls = matchMedia('(pointer: coarse)').matches ? 'Swipe to move Tavi.' : 'Use the arrow keys to move Tavi.';
   toast(firstEver ? `${controls} ${whatsNew(tier, level)}` : whatsNew(tier, level), 3400);
 }
 
@@ -190,7 +190,7 @@ function finish(): void {
   store(save);
 
   const times = starTimes(spec, best);
-  $('result-title').textContent = run.solved ? 'The way through' : ['', 'You made it', 'Well flown', 'Brilliant'][stars];
+  $('result-title').textContent = run.solved ? 'The way through' : ['', 'You made it', 'Nicely done', 'Brilliant'][stars];
   $('result-time').textContent = run.solved
     ? 'The solver walked this one, so it earns no stars.'
     : `${clock(run.elapsed)}${record === undefined ? '' : isRecord ? ', a new best' : `, best ${clock(record)}`}. ` +
@@ -350,7 +350,7 @@ field.addEventListener('pointermove', (event) => {
 field.addEventListener('pointerup', (event) => {
   if (!touch || event.pointerId !== touch.id) return;
   if (!touch.moved) {
-    // A tap flies towards the spot tapped.
+    // A tap moves towards the spot tapped.
     const at = view.toScreen(run.position);
     const dx = event.clientX - at.x;
     const dy = event.clientY - at.y;
@@ -376,7 +376,7 @@ function plural(n: number, word: string): string {
 let toastTimer = 0;
 function toast(text: string, time = 2200): void {
   $('toast').textContent = text;
-  // Keep clear of the firefly.
+  // Keep clear of Tavi.
   const area = areaOf('field');
   const middle = area.y + area.height / 2;
   const at = run.started ? view.toScreen(run.position).y : middle + run.maze.cells[run.cell].y - run.maze.height / 2;

@@ -1,8 +1,8 @@
 # Moonhedge
 
-A maze and labyrinth game set in a moonlit hedge garden. You guide a firefly along the paths to the moon gate, and a built-in solver can give you a hint or fly the whole route for you.
+A maze and labyrinth game set in a moonlit hedge garden. You guide Tavi, a blocky girl with yellow hair, along the paths to the moon gate, and a built-in solver can give you a hint or walk the whole route for you. She swears, mildly, when she walks into a hedge.
 
-It is written in TypeScript and drawn on an HTML canvas. There are no runtime dependencies and no image or audio files: the hedges, the firefly and every sound are made in code. The only outside request is for two Google Fonts, with system fonts as a fallback.
+It is written in TypeScript and drawn on an HTML canvas. There are no runtime dependencies and no image or audio files: the hedges, Tavi and every sound are made in code. The only outside request is for two Google Fonts, with system fonts as a fallback.
 
 **[Play it in your browser](https://madhav758.github.io/maze-runner/)**
 
@@ -26,13 +26,13 @@ npm run preview  # serve the built site
 
 ## How to play
 
-Reach the moon gate. The firefly glides along a path by itself and stops when there is a choice to make.
+Reach the moon gate. Tavi runs along a path by herself and stops when there is a choice to make.
 
 | Action | Touch or mouse | Keyboard |
 | --- | --- | --- |
 | Move | Swipe, drag to chain turns, or tap where you want to go | Arrow keys or WASD |
 | Hint: lights the next steps, costs a star | Hint button | H |
-| Solve: shows the search, then flies the route, no stars | Solve button | None |
+| Solve: shows the search, then walks the route, no stars | Solve button | None |
 | Restart | Restart button | R |
 | See the whole maze, when it is too big for the screen | Map button | M |
 | Pause, replay levels, sound and vibration | Pause button | Esc or P |
@@ -47,7 +47,7 @@ Each tier is its own endless run of levels, and your place in each is saved.
 | --- | --- | --- | --- |
 | Size at level 1 | 6 × 8 | 10 × 13 | 15 × 20 |
 | Keys appear at levels | 8, 18 | 3, 9, 17 | 1, 4, 9, 15 |
-| Night, when you see only near the firefly | Never | From level 6 | Always |
+| Night, when you see only near Tavi | Never | From level 6 | Always |
 | Corridors | Short dead ends | Longer | Long and misleading |
 
 Mazes grow quickly for about 20 levels, then slowly up to 46 cells wide. At night the light keeps shrinking towards a minimum. Every fifth level is a round labyrinth with the gate at its centre.
@@ -128,7 +128,9 @@ A breadth-first search. It tracks which keys are held as well as the current cel
 The `Run` class holds the state of one attempt: position, keys, time, hints and trail. It handles gliding, turning back mid-path, remembering a turn pressed early, the locked gate, hints and auto-solve. In round mazes it gives each open path its own arrow key, so diagonal paths can always be reached.
 
 ### `src/render.ts`
-The `Renderer` paints the lawn and hedges once per level onto a hidden canvas, then each frame draws that picture with the moving parts on top: trail, gate, keys, darkness, hints, firefly and particles. It also runs the camera, which follows the firefly when a maze is too big for the screen.
+The `Renderer` paints the lawn and hedges once per level onto a hidden canvas, then each frame draws that picture with the moving parts on top: trail, gate, keys, darkness, hints, Tavi and particles. It also runs the camera, which follows Tavi when a maze is too big for the screen.
+
+Tavi is drawn from small square boxes in `drawTavi()`. What she says when she hits a hedge is the `CUSSES` list at the top of the file.
 
 ### `src/feedback.ts`
 The `Feedback` class makes all sound with the Web Audio API and holds the vibration patterns in the `BUZZ` table. Notes come from a five-note scale, so they always sound good together. Browsers only allow sound after a tap or key press, so it starts on your first one.
