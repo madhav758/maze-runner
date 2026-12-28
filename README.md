@@ -4,6 +4,8 @@ A maze and labyrinth game set in a moonlit hedge garden. You guide a firefly alo
 
 It is written in TypeScript and drawn on an HTML canvas. There are no runtime dependencies and no image or audio files: the hedges, the firefly and every sound are made in code. The only outside request is for two Google Fonts, with system fonts as a fallback.
 
+**[Play it in your browser](https://madhav758.github.io/maze-runner/)**
+
 ## Run it
 
 You need Node.js 22 or newer.
@@ -17,6 +19,10 @@ npm run preview  # serve the built site
 ```
 
 `dist/` uses relative paths, so it can be hosted in any folder on any static host.
+
+### Publishing
+
+`.github/workflows/pages.yml` tests and builds every pull request. When a change reaches `main`, it also publishes the game to GitHub Pages at the link above.
 
 ## How to play
 
@@ -56,6 +62,8 @@ Vibration works in Android browsers. iPhone browsers don't offer it to web pages
 
 ```
 maze-runner/
+├── .github/workflows/
+│   └── pages.yml       Tests, builds and publishes the game
 ├── index.html          Page markup: home, game, pause menu, result
 ├── src/
 │   ├── main.ts         Screens, buttons, input and the game loop
