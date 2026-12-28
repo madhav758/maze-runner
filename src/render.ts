@@ -5,7 +5,11 @@ import type { Run } from './run';
 const TAU = Math.PI * 2;
 const PAD = 0.7; // hedge that spills over the edge of the maze, in cells
 const MAX_PIXELS = 11_000_000; // phones refuse larger canvases
-const FOLLOW_SIZE = 34; // cells never get smaller than this unless the map is open
+const FOLLOW_SIZE = 42; // cells never get smaller than this unless the map is open
+
+/** What Tavi says when she walks into a hedge. */
+const CUSSES = ['Damn it!', 'Oh, crap!', 'What the hell?!', '@#$%&!', 'Son of a hedge!', 'Dammit, ow!', 'Bloody hell!', 'Hell no!', '#@%*!!', 'Ow! Crap!'];
+const CUSS_TIME = 1.3;
 
 export interface Area {
   x: number;
@@ -46,6 +50,8 @@ export class Renderer {
   private flies: { x: number; y: number; seed: number }[] = [];
   private nudge: Point = { x: 0, y: 0 };
   private squash = 0;
+  private cuss = '';
+  private cussLeft = 0;
   private wonAt = -1;
   private lift = 0;
 
@@ -61,6 +67,7 @@ export class Renderer {
     this.settled = false;
     this.particles = [];
     this.wonAt = -1;
+    this.cussLeft = 0;
     this.lift = 0;
     this.time = 0;
     this.gardenScale = 0;
@@ -79,6 +86,9 @@ export class Renderer {
   bump(dir: Point): void {
     if (!this.calm) this.nudge = { x: dir.x * 0.32, y: dir.y * 0.32 };
     this.squash = 1;
+    const fresh = CUSSES.filter((c) => c !== this.cuss);
+    this.cuss = fresh[Math.floor(Math.random() * fresh.length)];
+    this.cussLeft = CUSS_TIME;
     this.burst(this.run.position, 7, ['#5fa36a', '#2f6b45'], 2.4);
   }
   land(): void {
@@ -151,6 +161,7 @@ export class Renderer {
     this.nudge.x *= fade;
     this.nudge.y *= fade;
     this.squash *= Math.exp(-dt * 9);
+    this.cussLeft = run.to >= 0 ? Math.min(this.cussLeft, 0.35) - dt : this.cussLeft - dt;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -176,10 +187,11 @@ export class Renderer {
     this.drawHint(player);
     this.drawWave();
     this.drawChoices();
-    this.drawFirefly(player);
+    this.drawTavi(player);
     this.drawParticles(dt);
     if (goalScale > fit) this.fadeEdges(area);
     this.drawFlies(area);
+    this.drawCuss(area);
   }
 
   /** Where a point of the maze is on the page. */
@@ -340,7 +352,7 @@ export class Renderer {
     });
   }
 
-  /** Darkness around the firefly: soft on lit levels, nearly complete at night. */
+  /** Darkness around the player: soft on lit levels, nearly complete at night. */
   private drawNight(player: Point): void {
     const { ctx, run } = this;
     const { width, height } = run.maze;
@@ -401,48 +413,142 @@ export class Renderer {
     ctx.stroke();
   }
 
-  private drawFirefly(at: Point): void {
+  /** Tavi: a blocky girl with long yellow hair and a lantern, built from square "pixels". */
+  private drawTavi(at: Point): void {
     const { ctx, run } = this;
     const moving = run.to >= 0;
-    const flap = this.calm ? 0.5 : Math.sin(this.time * (moving ? 48 : 16));
-    const bob = moving || this.calm ? 0 : Math.sin(this.time * 3) * 0.03;
-    // Stretch along the way it flies, squash when it stops.
-    const long = 1 + (moving ? 0.16 : 0) - this.squash * 0.2;
+    const cross = this.cussLeft > 0;
+    const stride = moving && !this.calm ? Math.sin(this.time * 26) : 0;
+    const side = Math.abs(run.heading.x) > Math.abs(run.heading.y);
+    const back = !side && run.heading.y < 0;
+    const breathe = moving || this.calm ? 0 : Math.sin(this.time * 3) * 0.25;
+    const hop = Math.abs(stride) * -0.9;
+    const HAIR = '#ffd83d';
+    const HAIR_LIT = '#fff08a';
+    const HAIR_DARK = '#dba520';
+    const SKIN = '#f7c9a0';
+    const TOP = '#ee5f8a';
+    const TOP_DARK = '#c9416d';
+    const JEANS = '#4668b8';
+    const BOOTS = '#4a2f27';
+
+    // Boxes as [x, y, width, height, colour] in pixels. Feet stand at y = 0.
+    const boxes: [number, number, number, number, string][] = [];
+    const box = (x: number, y: number, w: number, h: number, color: string) => boxes.push([x, y, w, h, color]);
+    const legL = Math.max(0, stride) * 1.8;
+    const legR = Math.max(0, -stride) * 1.8;
+    if (side) {
+      for (const [swing, color] of [[-stride, '#38549a'], [stride, JEANS]] as const) {
+        box(-2 + swing * 2, -6, 4, 4, color);
+        box(-2 + swing * 2.6, -2, 5, 2, BOOTS);
+      }
+      const y = hop + breathe;
+      box(-3, -13 + y, 6, 7.5, TOP);
+      box(-6, -23 + y, 11, 11, HAIR);
+      box(-6, -13 + y, 4, 6, HAIR_DARK);
+      box(-6, -24 + y, 11, 2, HAIR_LIT);
+      box(0, -19 + y, 5.5, 7, SKIN);
+      box(3, -17 + y, 1.5, 2.5, '#2b4fa3');
+      box(4, -13.8 + y, 1.5, cross ? 1.6 : 0.8, '#a13c3c');
+      if (cross) box(2, -18.4 + y, 3.5, 1, '#8a5a10');
+      box(-1.5 + stride * 2, -12 + y, 3, 5, TOP_DARK);
+      box(-1.5 + stride * 3, -7.5 + y, 3, 2, SKIN);
+    } else {
+      box(-4, -6 - legL, 3.9, 4, JEANS);
+      box(0.1, -6 - legR, 3.9, 4, JEANS);
+      box(-4, -2 - legL, 3.9, 2, BOOTS);
+      box(0.1, -2 - legR, 3.9, 2, BOOTS);
+      const y = hop + breathe;
+      const raise = cross ? -4 : 0;
+      box(-4, -13 + y, 8, 7.5, TOP);
+      for (const s of [-1, 1]) {
+        const swing = stride * s;
+        box(s * 5.5 - 1.5, -12.5 + y + swing + raise, 3, 5, TOP_DARK);
+        box(s * 5.5 - 1.5, (cross ? -14.5 : -7.5) + y + swing + (cross ? raise : 0), 3, 2, SKIN);
+      }
+      box(-6, -23 + y, 12, 11, HAIR);
+      box(-6, -24 + y, 12, 2, HAIR_LIT);
+      if (back) {
+        box(-5, -13 + y, 10, 6, HAIR);
+        box(-2.5, -20 + y, 1, 12, HAIR_DARK);
+        box(1.5, -18 + y, 1, 10, HAIR_DARK);
+      } else {
+        box(-6, -13 + y, 2.2, 5, HAIR_DARK);
+        box(3.8, -13 + y, 2.2, 5, HAIR_DARK);
+        box(-4, -19 + y, 8, 7, SKIN);
+        box(-4, -19.2 + y, 3, 1.4, HAIR);
+        const blink = !cross && this.time % 3.7 < 0.12;
+        for (const x of [-3, 1.4]) {
+          box(x, -16.5 + y + (blink ? 1 : 0), 1.6, blink ? 0.6 : 2.4, '#2b4fa3');
+          if (cross) box(x - 0.3, -17.8 + y, 2.2, 1, '#8a5a10');
+        }
+        box(-1.2, -13.8 + y, 2.4, cross ? 1.6 : 0.8, '#a13c3c');
+      }
+      box(3, -25 + y, 3.5, 2.5, TOP);
+    }
+
+    // The lantern that lights her way.
+    const hand = side ? 3 + stride * 3 : back ? -7 : 7;
+    const swing = stride * 0.8;
+    box(hand - 1.5, -6 + swing, 3, 0.9, '#5a4326');
+    box(hand - 1.5, -5.1 + swing, 3, 3, '#fff3b8');
+
     ctx.save();
-    ctx.translate(at.x + this.nudge.x, at.y + this.nudge.y + bob);
-    if (run.won) {
-      const k = Math.max(0, 1 - (this.time - this.wonAt) * 2.2);
-      ctx.scale(k, k);
-    }
-    const h = Math.atan2(run.heading.y, run.heading.x);
-    ctx.rotate(h);
-    ctx.scale(long, 2 - long);
-    ctx.fillStyle = 'rgba(225, 245, 238, .72)';
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(-0.05, side * 0.13);
-      ctx.rotate(side * (-0.75 + flap * 0.28));
-      ctx.beginPath();
-      ctx.ellipse(-0.14, 0, 0.19, 0.085, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-    const body = ctx.createRadialGradient(-0.09, 0, 0.02, 0, 0, 0.24);
-    body.addColorStop(0, '#fffbe2');
-    body.addColorStop(0.5, '#ffd76f');
-    body.addColorStop(1, '#ee9a35');
-    ctx.fillStyle = body;
+    ctx.translate(at.x + this.nudge.x, at.y + this.nudge.y + 0.31);
+    const flip = side && run.heading.x < 0 ? -1 : 1;
+    let k = 0.047;
+    if (run.won) k *= Math.max(0, 1 - (this.time - this.wonAt) * 2.2);
+    ctx.fillStyle = 'rgba(6, 24, 18, .4)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 0.225, 0.19, 0, 0, TAU);
+    ctx.ellipse(0, 0, k * 7, k * 2.4, 0, 0, TAU);
     ctx.fill();
-    const blink = this.time % 3.7 < 0.12 ? 0.15 : 1;
-    ctx.fillStyle = '#2a1a10';
-    ctx.beginPath();
-    for (const side of [-1, 1]) {
-      ctx.moveTo(0.14, side * 0.075);
-      ctx.ellipse(0.1, side * 0.075, 0.042 * blink, 0.036, 0, 0, TAU);
+    ctx.scale(k * flip * (1 + this.squash * 0.12), k * (1 - this.squash * 0.14));
+    ctx.fillStyle = '#26160f';
+    for (const [x, y, w, h] of boxes) ctx.fillRect(x - 0.6, y - 0.6, w + 1.2, h + 1.2);
+    for (const [x, y, w, h, color] of boxes) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
     }
+    ctx.restore();
+  }
+
+  /** Her speech bubble, in screen pixels so it reads at any zoom. */
+  private drawCuss(area: Area): void {
+    if (this.cussLeft <= 0) return;
+    const { ctx } = this;
+    const dpr = this.canvas.width / this.width;
+    const at = this.toScreen(this.run.position);
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = "800 20px 'Alegreya Sans', 'Trebuchet MS', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const w = ctx.measureText(this.cuss).width + 26;
+    const h = 36;
+    const x = Math.max(8 + w / 2, Math.min(this.width - 8 - w / 2, at.x));
+    // Above her head, or under her feet when there is no room above.
+    const above = at.y - this.scale * 0.95 - 12 - h > area.y - 8;
+    const tip = above ? at.y - this.scale * 0.95 : at.y + this.scale * 0.42;
+    const mid = above ? tip - 10 - h / 2 : tip + 10 + h / 2;
+    const age = CUSS_TIME - this.cussLeft;
+    const pop = this.calm ? 1 : Math.min(1, 0.5 + age * 6) + Math.max(0, 0.15 - age) * 0.8;
+    ctx.translate(at.x, tip);
+    ctx.scale(pop, pop);
+    ctx.translate(-at.x, -tip);
+    ctx.globalAlpha = Math.min(1, this.cussLeft * 5);
+    ctx.fillStyle = '#fffdf4';
+    const edge = above ? mid + h / 2 - 1 : mid - h / 2 + 1;
+    const tail = Math.max(x - w / 2 + 18, Math.min(x + w / 2 - 18, at.x));
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, mid - h / 2, w, h, 12);
     ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(tail - 8, edge);
+    ctx.lineTo(at.x, tip);
+    ctx.lineTo(tail + 8, edge);
+    ctx.fill();
+    ctx.fillStyle = '#a81f45';
+    ctx.fillText(this.cuss, x, mid + 1);
     ctx.restore();
   }
 

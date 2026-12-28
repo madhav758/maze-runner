@@ -15,7 +15,7 @@ const KEY_DIRS: Point[] = [
   { x: -1, y: 0 },
 ];
 
-/** One attempt at a maze: where the firefly is, what it holds, and how it moves. */
+/** One attempt at a maze: where Tavi is, what she holds, and how she moves. */
 export class Run {
   cell: number;
   /** Cell being moved into, or -1 at rest. */

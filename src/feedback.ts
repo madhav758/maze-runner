@@ -138,6 +138,8 @@ export class Feedback {
   }
   bump(): void {
     this.tone(120, 0.16, 0.32, 'sine', 0, 0.003, 0.45);
+    // A grumpy little mutter to go with the words.
+    for (let i = 0; i < 3; i++) this.tone(330 + Math.random() * 130 - i * 45, 0.09, 0.05, 'square', 0.07 + i * 0.1, 0.01, 0.75);
     this.buzz('bump');
   }
   key(): void {
